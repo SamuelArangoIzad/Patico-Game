@@ -12,31 +12,66 @@
   --mountain-far: #bfe8bb;
   --mountain-near: #96d692;
 
-  --hill-far:  #bfe8bb;  /* loma del fondo (más clara) */
-  --hill-near: #96d692;  /* loma del frente (más intensa) */
+  --hill-far:  #bfe8bb;
+  --hill-near: #96d692;
 }
 
 html,body{height:100%}
 body{
-  margin:0; font-family: system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, Arial;
+  margin:0;
+  font-family: system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, Arial;
   background: radial-gradient(1200px 800px at 50% -10%, #b3ecff 0%, var(--bg) 60%);
   color: var(--ui);
   display:grid; place-items:center;
 }
+
 .wrap{ width:min(95vw,640px); aspect-ratio:9/16; position:relative; }
-canvas{ width:100%; height:100%; display:block; border-radius:18px; box-shadow:0 15px 35px #00000024; background:transparent; }
-
-.hud{ position:absolute; inset:0; pointer-events:none; }
-.score{ position:absolute; top:10px; left:12px; font-weight:800; background:#ffffffb8; padding:6px 10px; border-radius:10px; backdrop-filter:blur(4px);}
-.best{ position:absolute; top:10px; right:12px; font-weight:700; background:#ffffffb8; padding:6px 10px; border-radius:10px; }
-.controls{ position:absolute; bottom:10px; left:50%; transform:translateX(-50%); display:flex; gap:8px; }
-.controls button{
-  pointer-events:auto; border:0; background:var(--card); padding:10px 14px; border-radius:12px; font-weight:700;
-  box-shadow:0 6px 16px #0000001a; cursor:pointer; transition:transform .05s ease;
+canvas{
+  width:100%; height:100%; display:block;
+  border-radius:18px; box-shadow:0 15px 35px #00000024; background:transparent;
+  position: relative; z-index:0;
 }
-.controls button:active{ transform:translateY(1px); }
 
-.overlay{ position:absolute; inset:0; display:grid; place-items:center; }
+/* ===== HUD ===== */
+.hud{
+  position:absolute; inset:0; z-index:10;
+  /* Dejamos pasar eventos al canvas por defecto... */
+  pointer-events:none;
+}
+
+/* ...pero activamos eventos SOLO en la cápsula de score y su contenido */
+.score, .score *{ pointer-events:auto; }
+
+.score{
+  position:absolute; top:10px; left:12px;
+  display:inline-flex; align-items:center; gap:8px;
+  font-weight:800;
+  background:#ffffffb8; padding:6px 10px; border-radius:10px;
+  backdrop-filter:blur(4px);
+}
+.best{
+  position:absolute; top:10px; right:12px;
+  font-weight:700; background:#ffffffb8; padding:6px 10px; border-radius:10px;
+}
+
+/* Botón dentro del score: pausa/continuar */
+.hud-icon{
+  display:inline-flex; align-items:center; justify-content:center;
+  width:28px; height:28px; border-radius:999px; border:0; cursor:pointer;
+  background:#ffffffdd; box-shadow:0 2px 8px #00000018; font-weight:900;
+  line-height:1; font-size:14px; color:#0f172a;
+  transition:transform .05s ease, box-shadow .15s ease;
+  /* Evita delays en móvil y gestos no deseados */
+  touch-action: manipulation;
+}
+.hud-icon:active{ transform:translateY(1px); }
+.hud-icon:hover{ box-shadow:0 4px 12px #00000022; }
+
+/* Ocultamos controles antiguos */
+.controls{ display:none !important; }
+
+/* ===== Overlay & Cards ===== */
+.overlay{ position:absolute; inset:0; display:grid; place-items:center; z-index:20; }
 .card{
   pointer-events:auto; background:var(--card); padding:20px 18px; border-radius:16px; text-align:center; width:min(90%,480px);
   box-shadow:0 20px 60px #0000002b; border:1px solid #00000010;
@@ -55,5 +90,74 @@ canvas{ width:100%; height:100%; display:block; border-radius:18px; box-shadow:0
 
 .hidden{ display:none; }
 
-/* Iframe de música oculto (solo para reproducir audio) */
+/* Iframe de música oculto */
 #ytMusic { position:absolute; width:0; height:0; border:0; left:-9999px; top:-9999px; }
+
+/* ===== Menú principal ===== */
+.menu { display:flex; flex-direction:column; gap:14px; width:min(80%, 360px); margin-top:6px; }
+.menu .btn-big{
+  appearance:none; border:0; background:#e7eef6; color:#0f172a; font-weight:900;
+  padding:14px 18px; border-radius:14px; box-shadow:0 6px 0 #b4c4d4, 0 10px 24px #00000020;
+  letter-spacing:.5px; cursor:pointer; transition:transform .05s ease, box-shadow .05s ease;
+}
+.menu .btn-big:active{ transform:translateY(2px); box-shadow:0 4px 0 #b4c4d4, 0 6px 14px #00000020; }
+
+.form { display:flex; flex-direction:column; gap:10px; margin-top:8px; }
+.input{
+  padding:10px 12px; border:1px solid #00000018; border-radius:10px; font-weight:700;
+  background:#fff; outline:none;
+}
+.help { font-size:.9rem; opacity:.8; margin-top:-4px; }
+.error { color:#b91c1c; font-weight:800; }
+.success { color:#047857; font-weight:800; }
+
+/* Título del menú */
+.menu-title{ text-align:center; margin-bottom:12px; }
+.menu-title h1{
+  margin:0; font-size:clamp(30px, 5.6vw, 46px); letter-spacing:.4px; font-weight:1000;
+  background: linear-gradient(90deg,#ffffff,#fbff00,#ffffff);
+  background-size:250% 100%; -webkit-background-clip:text; background-clip:text; color:transparent;
+  text-shadow:0 8px 22px rgba(0,0,0,0.25);
+  animation:titleFloat 3.8s ease-in-out infinite, goldShift 5.5s linear infinite;
+}
+.menu-title .welcome{ margin:8px 0 16px; font-weight:700; color:#ffffff; font-size:1rem; letter-spacing:.3px; }
+
+.card--clear{ background:transparent; border:none; box-shadow:none; padding:0; }
+.menu{ display:flex; flex-direction:column; gap:14px; width:min(85%, 360px); margin:0 auto; }
+.menu .btn-big{
+  appearance:none; border:0; background:#e7eef6e6; color:#0f172a; font-weight:900;
+  padding:14px 18px; border-radius:14px;
+  box-shadow:0 6px 0 #b4c4d4, 0 10px 24px #00000020;
+  letter-spacing:.5px; cursor:pointer; transition:transform .05s ease, box-shadow .05s ease;
+}
+.menu .btn-big:active{ transform:translateY(2px); box-shadow:0 4px 0 #b4c4d4, 0 6px 14px #00000020; }
+
+/* Animaciones */
+@keyframes titleFloat{ 0%,100%{transform:translateY(0)} 50%{transform:translateY(6px)} }
+@keyframes goldShift{ 0%{background-position:0% 50%} 100%{background-position:250% 50%} }
+@media (prefers-reduced-motion: reduce){ .menu-title h1{ animation:none } }
+
+
+
+/* ===== Mini Spotify embed dentro del modal ===== */
+.embed {
+  display: grid;
+  gap: 10px;
+  margin-top: 10px;
+}
+.embed input[type="text"] {
+  padding:10px 12px; border:1px solid #00000018; border-radius:10px; font-weight:600;
+  background:#fff; outline:none; width:100%;
+}
+.embed .tip { font-size:.85rem; opacity:.75; }
+.embed-wrap {
+  border-radius:12px; overflow:hidden; box-shadow:0 10px 24px #0000001a;
+  border:1px solid #00000010;
+}
+.embed-wrap iframe{
+  width:100%; height:352px; /* se adapta bien a móvil vertical */
+  border:0; display:block;
+}
+@media (max-width: 420px){
+  .embed-wrap iframe{ height: 300px; }
+}
