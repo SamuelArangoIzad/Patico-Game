@@ -2,6 +2,12 @@
 // Flappy Bird — game.js (solo localStorage, sin backend)
 // ====================================================
 
+// ------- Polyfills & guards -------
+if (!window.crypto) window.crypto = {};
+if (!crypto.randomUUID) {
+  crypto.randomUUID = () => 'dev-' + Math.random().toString(36).slice(2) + Date.now();
+}
+
 // ======= Canvas HiDPI =======
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
@@ -13,8 +19,6 @@ function resizeCanvas(){
   canvas.height = Math.round(cssH * dpr);
   ctx.setTransform(dpr,0,0,dpr,0,0);
 }
-new ResizeObserver(resizeCanvas).observe(canvas);
-resizeCanvas();
 
 // ======= Estado =======
 const state = {
@@ -103,7 +107,6 @@ const SPOTIFY_SUGGESTIONS = [
   "https://open.spotify.com/artist/06HL4z0CvFAxyc27GXpf02",
   "https://open.spotify.com/playlist/37i9dQZF1DX4dyzvuaRJ0n"
 ];
-
 
 function toSpotifyEmbedSrc(input){
   if(!input) return null;
@@ -604,8 +607,45 @@ function fitWorld(){
   state.bird.r = Math.max(10, Math.min(16, state.W * 0.035));
   initBackground();
 }
-new ResizeObserver(()=>{ fitWorld(); draw(); }).observe(document.getElementById('gameWrap'));
-fitWorld();
 
-// Arranca en MENÚ
-renderMenu();
+// ====== Observers (con fallback) ======
+function attachObservers(){
+  if (window.ResizeObserver) {
+    new ResizeObserver(resizeCanvas).observe(canvas);
+    const wrap = document.getElementById('gameWrap');
+    if (wrap) new ResizeObserver(()=>{ fitWorld(); draw(); }).observe(wrap);
+  } else {
+    window.addEventListener('resize', ()=>{ resizeCanvas(); fitWorld(); draw(); });
+  }
+}
+
+// ====== Boot seguro ======
+(function boot(){
+  function safeBoot(){
+    try{
+      attachObservers();
+      resizeCanvas();
+      fitWorld();
+      draw();
+      renderMenu();
+    }catch(err){
+      console.error('[BOOT ERROR]', err);
+      const ov = document.getElementById('overlay');
+      ov.classList.remove('hidden');
+      ov.innerHTML = `<div class="card"><h1>⚠️ Error</h1>
+        <p>No se pudo iniciar el juego.</p>
+        <pre style="text-align:left;white-space:pre-wrap">${String(err)}</pre>
+      </div>`;
+    }
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', safeBoot);
+  } else {
+    safeBoot();
+  }
+})();
+
+/* ===== Mini Spotify embed dentro del modal (CSS-in-JS para tu hoja) =====
+   Si esto vive en styles.css ya lo tienes, lo dejo como referencia de altura:
+   .embed-wrap iframe{ width:100%; height:352px; border:0; display:block; }
+*/
